@@ -20,10 +20,12 @@ window.SITE = {
     phoneDisplay: "0742 6670 29",
     phoneDial: "+254742667029",       // tel: link format, no spaces
     email: "markwambua031@gmail.com",
-    // Where the contact form posts. Empty = mailto fallback (works with no backend).
-    // To use a real backend later, put your endpoint here, e.g.
-    //   formEndpoint: "https://formspree.io/f/xxxxxxx"
-    formEndpoint: ""
+    // Where the contact form posts. This is the FormSubmit AJAX endpoint for
+    // the address above — no account or API key needed. The first submission
+    // triggers an activation email to that address; click the link once and
+    // every later enquiry is delivered normally.
+    // Swap for a form backend on the firm's own domain when email moves.
+    formEndpoint: "https://formsubmit.co/ajax/markwambua031@gmail.com"
   },
 
   /* Social links — paste real profile URLs as you create them.

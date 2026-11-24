@@ -70,7 +70,7 @@ each carry their own copy, and they are the ones that silently fall back to
 Georgia when the serif is missing:
 
 ```
-https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap
+https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap
 ```
 
 ## The credential band
@@ -80,10 +80,10 @@ rendered by `assets/js/accreditations.js` from the **same**
 `SITE.accreditations` array that feeds the Accreditations section, so the band
 can never claim a registration the section does not.
 
-Adding an entry to `accreditations` updates both. The column count is set from
-the array length, so a fourth registration lays out as four columns rather than
-leaving a hole — do **not** wrap the cells in a second `.creds__in`, because
-that nests a grid inside a grid track and stacks them vertically.
+Adding an entry to `accreditations` updates both. Column count uses CSS
+`auto-fit`, so two, three or four registrations fill the row without leaving a
+hole — do **not** wrap the cells in a second `.creds__in`, because that nests a
+grid inside a grid track and stacks them vertically.
 
 ## Making changes
 
@@ -94,11 +94,12 @@ as a broken or placeholder link.
 
 | Want to… | Do this |
 |---|---|
-| Change phone / email | edit `contact` in `site.config.js` |
+| Change phone / email | edit `contact` in `site.config.js`. `phoneDisplay` is the visible number; `phoneDial` is the international `tel:` value with no spaces. Every tap-to-call link and the contact card update together. |
 | Add social profiles | paste URLs into `social` in `site.config.js` |
 | Add a registration | push `{label, detail, url}` onto `accreditations` |
 | Add a WhatsApp link | set `whatsapp: "2547…"` in `site.config.js` — digits only, no `+`. Drives the floating button on every page. |
 | Change colours / spacing | edit the `:root` tokens at the top of `main.css` |
+| Add or edit a service | edit a `<details class="group">` block in `index.html`; the count label is plain text |
 
 The floating WhatsApp button sits bottom-right on every page and is
 config-driven, so it follows the same rule as the social icons: with
@@ -164,31 +165,39 @@ google-chrome --headless=new --no-sandbox --hide-scrollbars \
 
 It is typographic on purpose. No stock photography: a generic photo of factory
 workers would read as "no work to show", which is the credibility problem the
-rest of the site avoids. When real KVM project material exists, a drawing or
-site photo is the upgrade worth making.
+rest of the site avoids. The About section carries an inline schematic of the
+KVM paint booth until site photography is available; replace the `<svg>` inside
+`.rec__fig` with an `<img>` when the real material is ready, and keep the
+`figcaption` so the image stays labelled.
 
 **Do not put the `ugen.engineering` domain on the card** — it does not
 resolve, and a share image should not advertise an address that fails.
 
 ## Contact form
 
-The form works with **no backend**: with `formEndpoint` empty it composes a
-`mailto:` with the enquiry pre-filled and opens the visitor's mail client.
-
-To collect submissions properly, set an endpoint in `site.config.js`:
+The form posts to **FormSubmit** through `contact.formEndpoint` in
+`site.config.js`. No account or API key is needed:
 
 ```js
-formEndpoint: "https://formspree.io/f/your-id"
+formEndpoint: "https://formsubmit.co/ajax/you@example.com"
 ```
 
-The same form then posts JSON and shows a success or failure state. Works
-with Formspree, Netlify Forms, Basin, or a Cloudflare Worker.
+The first submission triggers a one-time activation email to that address.
+Click the link once; every later enquiry is delivered normally. The form also
+has a hidden honeypot field, an optional callback checkbox, and a thank-you
+state. If `formEndpoint` is emptied, `main.js` falls back to composing a
+`mailto:` with the enquiry pre-filled, so the form never silently does nothing.
+
+When the firm moves to its own domain, replace the endpoint with the address
+on that domain (or a form service tied to it). The form's HTML fallback
+`action` in each page must be changed at the same time.
 
 ## Accreditations
 
-The section currently renders an honest "registrations in progress" state.
-When each registration is issued, add it to `accreditations` in the config
-and it appears automatically.
+The band and section are generated from `accreditations` in the config. Until
+a `number` is supplied, each entry reads **"Reg. no. on request"** rather than
+showing a blank or inventing one. When the certificate is issued, add the
+number to the entry; the band and the section update together.
 
 **Do not add a registration number before the certificate is in hand.**
 Publishing a number EBK, NEMA or EPRA cannot verify is a compliance

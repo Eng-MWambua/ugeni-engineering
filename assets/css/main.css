@@ -70,6 +70,8 @@ html[data-theme="dark"] {
 
 /* ---------- Reset ---------- */
 *, *::before, *::after { box-sizing: border-box; }
+/* Keep markup-level hidden state authoritative even on flex/grid children. */
+[hidden] { display: none !important; }
 
 html {
   scroll-behavior: smooth;
@@ -128,7 +130,7 @@ img, svg { max-width: 100%; height: auto; }
   -webkit-backdrop-filter: saturate(180%) blur(12px);
   border-bottom: 1px solid var(--line);
 }
-.hdr__in { display: flex; align-items: center; gap: var(--sp-5); min-height: var(--header-h); }
+.hdr__in { display: flex; align-items: center; gap: var(--sp-4); min-height: var(--header-h); }
 
 .logo { display: flex; align-items: center; gap: var(--sp-3); color: var(--ink-900); text-decoration: none; }
 /* Mark is a navy plate with a gold baseline rule — the same two colours
@@ -147,10 +149,14 @@ html[data-theme="dark"] .logo__mark { color: #081726; }
 .nav { margin-left: auto; display: flex; align-items: center; gap: var(--sp-1); }
 .nav a {
   color: var(--ink-700); text-decoration: none; font-size: var(--fs-sm); font-weight: 550;
-  padding: var(--sp-2) var(--sp-3); border-radius: var(--radius-sm); min-height: 44px;
+  padding: var(--sp-2) 10px; border-radius: var(--radius-sm); min-height: 44px;
   display: inline-flex; align-items: center; white-space: nowrap;
 }
 .nav a:hover, .nav a[aria-current="page"] { background: var(--paper-alt); color: var(--ink-900); }
+/* The primary CTA lives in the desktop toolbar; the mobile menu gets its own
+   copy so the main action is never more than one tap away. The selector is
+   deliberately stronger than `.nav a`, which would otherwise show it. */
+.nav a.nav__cta { display: none; }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
@@ -206,6 +212,12 @@ html[data-theme="dark"] .btn--primary:hover { color: #081726; }
 .hero h1 { color: #fff; max-width: 15ch; text-wrap: balance; }
 .hero p.lede { font-size: clamp(1.0625rem, 1rem + .4vw, 1.1875rem); color: #b9c8d6; max-width: 54ch; }
 .hero__cta { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-top: var(--sp-6); }
+.hero__links {
+  margin: var(--sp-4) 0 0; font-size: var(--fs-sm); color: #8fa2b5;
+  display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3);
+}
+.hero__links a { color: #cddae6; text-underline-offset: 3px; }
+.hero__links a:hover { color: #fff; }
 /* On navy the primary button must not also be navy — brand-700 on the
    hero measures 1.02:1, i.e. an invisible button. Gold measures 4.94:1
    against the hero with navy text at 5.06:1, so the CTA becomes the one
@@ -253,7 +265,7 @@ html[data-theme="dark"] .btn--primary:hover { color: #081726; }
 }
 html[data-theme="dark"] .creds { background: #060d16; }
 .creds__in {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 0;
 }
 .cred {
@@ -319,9 +331,9 @@ section + section { border-top: 1px solid var(--line); }
 .sec-alt { background: var(--paper-alt); }
 .sec__head { max-width: 68ch; margin-bottom: var(--sp-7); }
 
-.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--sp-5); }
-.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(288px, 1fr)); gap: var(--sp-5); }
-.grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: var(--sp-5); }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: var(--sp-5); }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(288px, 100%), 1fr)); gap: var(--sp-5); }
+.grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: var(--sp-5); }
 
 /* ---------- Steps ---------- */
 .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(232px, 1fr)); gap: var(--sp-5); counter-reset: step; }
@@ -338,7 +350,7 @@ section + section { border-top: 1px solid var(--line); }
 }
 .sector:hover { border-color: var(--line-strong); }
 .sector svg { flex: 0 0 20px; color: var(--brand-600); margin-top: 2px; }
-.sector h4 { font-size: var(--fs-md); margin-bottom: 2px; }
+.sector h3 { font-size: var(--fs-md); margin-bottom: 2px; }
 .sector p { font-size: var(--fs-sm); color: var(--ink-500); margin: 0; }
 
 /* ---------- Accreditations ---------- */
@@ -353,12 +365,36 @@ a.acc:hover { border-color: var(--brand-500); }
 .acc__label { font-weight: 650; color: var(--ink-900); font-size: var(--fs-sm); }
 .acc__detail { font-size: var(--fs-xs); color: var(--ink-500); }
 
+/* Compact sign-off matrix. Replaces two long prose cards that repeated the
+   About section; four label/value pairs scan in one pass. */
+.signoff {
+  list-style: none; margin: var(--sp-6) 0 var(--sp-4); padding: 0;
+  display: grid; gap: 1px; background: var(--line);
+  border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;
+}
+@media (min-width: 700px) { .signoff { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.signoff li { background: var(--paper); padding: var(--sp-4); }
+.signoff span {
+  display: block; font-family: var(--font-mono); font-size: 0.6875rem;
+  letter-spacing: .08em; text-transform: uppercase; color: var(--ink-400);
+  margin-bottom: 4px;
+}
+.signoff b { font-size: var(--fs-sm); color: var(--ink-900); }
+.signoff__note { margin: 0; max-width: 70ch; }
+
 /* ---------- Record / reference ----------
    A client reference, not a personal project log. Gold top rule, mono
    meta. The failed-venture cards that used to live here are gone: an
    unsuccessful product launch is a portfolio disclosure, not a company
    credential, and it reads as a reason not to appoint the firm. */
-.rec { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg); border-top: 3px solid var(--accent-500); padding: var(--sp-5); }
+.rec { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg); border-top: 3px solid var(--accent-500); padding: var(--sp-5); overflow: hidden; }
+.rec__fig { margin: calc(var(--sp-5) * -1) calc(var(--sp-5) * -1) var(--sp-4); background: #0a1f33; border-bottom: 1px solid var(--line); }
+.rec__fig svg { display: block; width: 100%; height: auto; }
+.rec__fig figcaption {
+  font-family: var(--font-mono); font-size: 0.6875rem; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--ink-400); background: var(--paper);
+  border-top: 1px solid var(--line); padding: 7px 10px;
+}
 .rec h3 { font-size: var(--fs-md); margin-bottom: var(--sp-1); }
 .rec__meta { font-family: var(--font-mono); font-size: 0.6875rem; color: var(--accent-600); text-transform: uppercase; letter-spacing: .12em; font-weight: 500; margin-bottom: var(--sp-3); }
 .rec p { font-size: var(--fs-sm); color: var(--ink-500); margin: 0; }
@@ -378,6 +414,40 @@ a.acc:hover { border-color: var(--brand-500); }
 .firm__what { font-family: var(--font-display); font-size: 1.1875rem; font-weight: 600; color: var(--ink-900); margin: 0 0 var(--sp-2); line-height: 1.25; }
 .firm__col p:last-child { font-size: var(--fs-sm); color: var(--ink-500); margin: 0; }
 
+/* ---------- Contact card ----------
+   The phone number is the primary action in this card, so it is a full-width
+   tap target. tel: opens the dialer on mobile and the registered handler
+   (Phone Link, Skype, etc.) on desktop. */
+.contact-card__title { font-size: var(--fs-md); margin-bottom: var(--sp-4); }
+.callbtn {
+  display: flex; align-items: center; gap: var(--sp-3);
+  padding: var(--sp-3); border-radius: var(--radius);
+  background: var(--brand-700); color: #fff; text-decoration: none;
+  transition: background .15s ease;
+}
+html[data-theme="dark"] .callbtn { color: #081726; }
+.callbtn:hover { background: var(--brand-600); color: #fff; }
+html[data-theme="dark"] .callbtn:hover { color: #081726; }
+.callbtn:focus-visible { outline: 3px solid var(--accent-500); outline-offset: 2px; }
+.callbtn__ico {
+  display: grid; place-items: center; width: 40px; height: 40px;
+  flex: 0 0 40px; border-radius: 50%; background: rgba(255,255,255,.14);
+}
+.callbtn__txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.callbtn__label {
+  font-family: var(--font-mono); font-size: 0.625rem; letter-spacing: .1em;
+  text-transform: uppercase; opacity: .8;
+}
+.callbtn__num { font-family: var(--font-display); font-size: 1.25rem; font-weight: 600; line-height: 1.1; }
+.mailbtn {
+  display: flex; align-items: center; gap: var(--sp-2);
+  margin-top: var(--sp-3); padding: var(--sp-2) 0;
+  color: var(--ink-800); text-decoration: none; word-break: break-word;
+}
+.mailbtn:hover { color: var(--brand-700); text-decoration: underline; }
+.mailbtn__ico { display: grid; place-items: center; color: var(--brand-500); flex: 0 0 auto; }
+.contact-card__note { margin: var(--sp-3) 0 var(--sp-4); }
+
 /* ---------- Forms ---------- */
 .form { display: grid; gap: var(--sp-4); }
 .form__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--sp-4); }
@@ -396,13 +466,30 @@ input:focus, textarea:focus, select:focus { border-color: var(--brand-500); }
 .err { font-size: var(--fs-xs); color: var(--accent-600); display: none; }
 .field--error .err { display: block; }
 
+/* Honeypot: visually removed but still submitted, so bots fill it. */
+.hp {
+  position: absolute !important; left: -9999px !important;
+  width: 1px !important; height: 1px !important; min-height: 0 !important;
+  opacity: 0 !important; pointer-events: none !important;
+}
+.choice {
+  display: flex; align-items: flex-start; gap: var(--sp-3);
+  font-size: var(--fs-sm); color: var(--ink-700);
+}
+.choice input {
+  width: 18px; height: 18px; min-height: 0; flex: 0 0 18px;
+  margin: 3px 0 0; accent-color: var(--brand-700);
+}
+.choice label { font-weight: 400; color: var(--ink-700); cursor: pointer; }
+
 .form__status { display: none; padding: var(--sp-4); border-radius: var(--radius); font-size: var(--fs-sm); }
 .form__status.is-ok { display: block; background: color-mix(in srgb, #10b981 14%, transparent); border: 1px solid color-mix(in srgb, #10b981 40%, transparent); color: var(--ink-900); }
 .form__status.is-err { display: block; background: color-mix(in srgb, var(--accent-500) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent-600) 40%, transparent); color: var(--ink-900); }
 
 /* ---------- Social ----------
-   Icons render as visible placeholders so the block reads as "these are
-   coming". Supplying a URL in site.config.js upgrades them to live links. */
+   Rendered only when site.config.js contains at least one real profile URL.
+   The markup ships hidden; main.js removes the whole block when the config
+   is empty, so visitors never see "coming soon" placeholders. */
 .social { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
 .social a, .soc {
   width: 42px; height: 42px; display: grid; place-items: center;
@@ -411,19 +498,6 @@ input:focus, textarea:focus, select:focus { border-color: var(--brand-500); }
   transition: color .15s ease, border-color .15s ease, transform .12s ease, opacity .15s ease;
 }
 .social a:hover, .soc:hover { color: var(--brand-600); border-color: var(--brand-500); transform: translateY(-2px); }
-
-/* Placeholder state — no URL configured yet */
-.is-placeholder {
-  opacity: .42; cursor: default;
-  border-style: dashed;
-  position: relative;
-}
-.is-placeholder:hover {
-  color: var(--ink-700); border-color: var(--line-strong); transform: none;
-}
-.is-placeholder::after {
-  content: ""; position: absolute; inset: 0; border-radius: inherit;
-}
 
 /* ---------- Footer ----------
    Deep navy, matching the masthead, with a gold cap rule. The old
@@ -455,7 +529,7 @@ footer a:hover { color: #fff; text-decoration: underline; }
 /* Main footer */
 .foot__main { padding-block: var(--sp-7) var(--sp-5); }
 .foot { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1.1fr; gap: var(--sp-6); }
-.foot h4 { color: #fff; font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .08em; margin-bottom: var(--sp-3); }
+.foot h3 { color: #fff; font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .08em; margin-bottom: var(--sp-3); }
 .foot ul { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--sp-2); }
 .foot p { color: #93a7bb; }
 .foot__muted { color: #7b8ea3; }
@@ -473,8 +547,6 @@ footer a:hover { color: #fff; text-decoration: underline; }
 
 .foot .social a, .foot .soc { background: transparent; border-color: #2a3b4e; color: #9fb0c2; }
 .foot .social a:hover, .foot .soc:hover { color: #fff; border-color: #6d8296; }
-.foot .is-placeholder { opacity: .38; border-style: dashed; border-color: #2a3b4e; }
-.foot .is-placeholder:hover { color: #9fb0c2; border-color: #2a3b4e; }
 
 /* Base bar */
 .foot__base {
@@ -564,32 +636,51 @@ footer a:hover { color: #fff; text-decoration: underline; }
 }
 
 /* ---------- Service umbrellas ----------
-   Four named umbrellas with the specific deliverables listed under each.
-   Replaces the flat 2x2 card grid, which read as four unrelated businesses
-   and gave every service identical visual weight. */
+   Five named umbrellas, collapsed by default so the page scans as a list
+   rather than a wall of copy. <details> gives keyboard, search-engine and
+   no-JS support for free. */
 
-.groups { display: grid; gap: var(--sp-6); }
-@media (min-width: 900px) { .groups { grid-template-columns: 1fr 1fr; gap: var(--sp-6) var(--sp-8); } }
-
-.group { border-top: 2px solid var(--brand-700); padding-top: var(--sp-4); }
-/* Five umbrellas in a 2-column grid leaves a 2+2+1 orphan, so the last one
-   takes the full width and lays its deliverables out in columns. It is also
-   the newest and broadest pillar, and full width is the honest weight for it. */
-.group--wide { grid-column: 1 / -1; }
-@media (min-width: 760px) {
-  .group--wide .group__items { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-4) var(--sp-6); }
+.groups { display: grid; gap: 0; border-top: 2px solid var(--brand-700); }
+.group { border-bottom: 1px solid var(--line); padding: var(--sp-3) 0; }
+.group > summary {
+  display: flex; align-items: center; gap: var(--sp-3);
+  min-height: 48px; cursor: pointer; list-style: none;
+  padding: var(--sp-1) 0;
 }
+.group > summary::-webkit-details-marker { display: none; }
+.group > summary::marker { content: ""; }
+.group > summary:hover .group__name { color: var(--brand-700); }
+.group > summary:focus-visible {
+  outline: 3px solid var(--accent-500); outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+.group > summary::after {
+  content: ""; width: 9px; height: 9px; flex: 0 0 9px; margin-right: 3px;
+  border-right: 2px solid var(--brand-500); border-bottom: 2px solid var(--brand-500);
+  transform: rotate(45deg); transition: transform .18s ease;
+}
+.group[open] > summary::after { transform: rotate(-135deg); }
 .group__name {
-  font-family: var(--font-mono); font-size: 0.6875rem; font-weight: 500;
+  font-family: var(--font-mono); font-size: 0.75rem; font-weight: 500;
   letter-spacing: .16em; text-transform: uppercase; color: var(--ink-900);
-  margin: 0 0 var(--sp-2); display: flex; align-items: baseline; gap: var(--sp-3);
+  margin: 0; display: flex; align-items: baseline; gap: var(--sp-3); flex: 1;
 }
 .group__name::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-.group__lead { font-size: var(--fs-sm); color: var(--ink-500); margin: 0 0 var(--sp-4); max-width: 46ch; }
-/* The full-width umbrella has a whole row to itself, so its lead is allowed
-   the full measure instead of hugging the left edge at 46ch. */
-.group--wide .group__lead { max-width: 92ch; margin-bottom: var(--sp-5); }
+.group__count {
+  font-family: var(--font-mono); font-size: 0.6875rem; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--ink-400); white-space: nowrap;
+}
+.group__lead {
+  font-size: var(--fs-sm); color: var(--ink-500);
+  margin: var(--sp-2) 0 var(--sp-4); max-width: 72ch;
+}
 .group__items { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
+@media (min-width: 760px) {
+  .group[open] .group__items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-3) var(--sp-6);
+  }
+}
 .group__items li { display: grid; grid-template-columns: 18px 1fr; gap: var(--sp-3); }
 .group__items svg { width: 16px; height: 16px; margin-top: 4px; color: var(--brand-500); flex: 0 0 16px; }
 .group__items b { display: block; font-size: var(--fs-sm); font-weight: 650; color: var(--ink-900); }
@@ -605,6 +696,12 @@ footer a:hover { color: #fff; text-decoration: underline; }
   border-top: 3px solid var(--accent-500); border-radius: var(--radius-lg);
   padding: var(--sp-6);
 }
+.check__head { max-width: 70ch; margin-bottom: var(--sp-5); }
+.check__title {
+  font-size: clamp(1.5rem, 1.25rem + .8vw, 2rem);
+  margin: 0 0 var(--sp-3);
+}
+.check__intro { font-size: var(--fs-sm); color: var(--ink-500); margin: 0; max-width: 70ch; }
 .check__form { display: grid; gap: var(--sp-4); }
 @media (min-width: 720px) {
   .check__form { grid-template-columns: 1fr auto; align-items: end; }
@@ -625,6 +722,16 @@ footer a:hover { color: #fff; text-decoration: underline; }
 .check__verdict--in { color: var(--accent-600); }
 .check__verdict--out { color: var(--brand-600); }
 .check__detail { font-size: var(--fs-sm); color: var(--ink-500); margin: 0; }
+.check__basis {
+  margin: var(--sp-4) 0 0;
+  font-family: var(--font-mono); font-size: var(--fs-xs);
+  letter-spacing: .04em; color: var(--ink-400);
+}
+.check__basis b { color: var(--ink-700); font-weight: 600; }
+.check__actions { margin: var(--sp-4) 0 0; }
+.check__actions .btn { white-space: normal; text-align: center; }
+.check__out.is-warn .check__verdict { color: var(--accent-600); }
+.check__out.is-warn .check__actions { display: none; }
 
 /* ---------- Pull quote ----------
    The founder section carried its best line inside a paragraph. Lifting it
@@ -653,15 +760,22 @@ footer a:hover { color: #fff; text-decoration: underline; }
 
 /* ---------- Scroll reveal ----------
    Instrumental, not decorative: a short rise as a section enters. No
-   parallax, no counters, no scroll-jacking. Disabled entirely under
-   prefers-reduced-motion, and the no-JS case never hides content. */
-.reveal { opacity: 0; transform: translateY(14px); transition: opacity .5s ease, transform .5s ease; }
-.reveal.is-in { opacity: 1; transform: none; }
-/* If the head script never runs (JS disabled/blocked), .no-js stays on <html>
-   and every .reveal is permanently visible. Content is never JS-gated. */
+   parallax, no counters, no scroll-jacking.
+
+   Visibility is the default. Only when main.js has successfully started the
+   observer does <html> get .reveal-on, which is the sole state that hides a
+   section. A blocked/failed main.js therefore leaves the whole page readable,
+   and print explicitly resets it. */
+.reveal { opacity: 1; transform: none; }
+html.reveal-on .reveal {
+  opacity: 0; transform: translateY(14px);
+  transition: opacity .5s ease, transform .5s ease;
+}
+html.reveal-on .reveal.is-in { opacity: 1; transform: none; }
+/* Legacy no-JS path: kept so the class in the markup stays meaningful. */
 .no-js .reveal { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) {
-  .reveal { opacity: 1; transform: none; transition: none; }
+  html.reveal-on .reveal { opacity: 1; transform: none; transition: none; }
   .step::after { transition: none; }
 }
 /* Steps draw their rule in as they enter — the drawing-sheet gesture. */
@@ -674,13 +788,23 @@ footer a:hover { color: #fff; text-decoration: underline; }
 .step.is-in::after { transform: scaleX(1); }
 
 /* ---------- Responsive ---------- */
+/* The full nav plus the desktop CTA needs ~1,150px. Drop the CTA first so
+   the menu itself never clips; then tighten link padding; then switch to the
+   mobile menu well before the row runs out of room. */
+@media (max-width: 1080px) {
+  .hdr__cta { display: none; }
+}
+@media (max-width: 1000px) {
+  .hdr__in { gap: var(--sp-3); }
+  .nav a { padding-inline: 8px; font-size: .875rem; }
+}
 @media (max-width: 940px) {
   .hero__grid { grid-template-columns: 1fr; gap: var(--sp-6); }
   .foot { grid-template-columns: 1fr 1fr; }
   .foot__cta-in { grid-template-columns: 1fr; }
   .foot__cta-actions { flex-direction: row; flex-wrap: wrap; }
 }
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .nav {
     display: none; position: absolute; top: var(--header-h); left: 0; right: 0;
     flex-direction: column; align-items: stretch; gap: 0;
@@ -688,16 +812,77 @@ footer a:hover { color: #fff; text-decoration: underline; }
     box-shadow: var(--shadow-lg); padding: var(--sp-3);
   }
   .nav.is-open { display: flex; }
-  .nav a { padding: var(--sp-3) var(--sp-4); }
+  .nav a { padding: var(--sp-3) var(--sp-4); font-size: var(--fs-sm); }
+  .nav a.nav__cta {
+    display: flex; justify-content: center; margin-top: var(--sp-2);
+    background: var(--brand-700); color: #fff !important; font-weight: 600;
+  }
+  html[data-theme="dark"] .nav a.nav__cta { color: #081726 !important; }
+  .nav a.nav__cta:hover { background: var(--brand-600); }
   .hdr__cta { display: none; }
+  .hdr__tools { margin-left: auto; }
   .menu-btn { display: grid; }
+}
+@media (max-width: 520px) {
+  .wrap { padding-inline: var(--sp-4); }
+  .logo__sub { display: none; }
+  .logo__name { font-size: 1rem; }
+  .hdr__in { gap: var(--sp-2); }
+}
+@media (max-width: 760px) {
   .foot { grid-template-columns: 1fr; }
 }
 
-/* ---------- Print ---------- */
+/* ---------- Print ----------
+   Printing must show the whole page: no scroll-reveal state, no dark
+   backgrounds that swallow ink, and no floating controls. */
 @media print {
-  .hdr, .hero__cta, .menu-btn, .iconbtn, .skip, .social, form { display: none !important; }
+  .hdr, .hero__cta, .hero__links, .menu-btn, .iconbtn, .skip, .social,
+  [data-social-block], form, .wafloat, .toast, .check__actions,
+  .foot__cta-actions { display: none !important; }
+
   body { color: #000; background: #fff; }
+  a { color: #000; text-decoration: underline; }
+
+  /* The observer never runs in print; make every animated section visible. */
+  .reveal, .step { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .step::after { transform: scaleX(1) !important; }
+
+  /* Print every service group, including ones the visitor left collapsed.
+     The beforeprint handler opens them; these rules cover engines that
+     print without firing it and the newer ::details-content slot. */
+  .group > summary { cursor: default; }
+  .group > summary::after { display: none !important; }
+  .group:not([open]) > *:not(summary) { display: block !important; }
+  details.group::details-content { content-visibility: visible !important; }
+
+  .hero, .creds, .sec-alt, footer, .foot__cta, .check,
+  .card-stat, .sector, .rec, .acc {
+    background: #fff !important;
+    color: #000 !important;
+    border-color: #999 !important;
+  }
+  .hero { border-bottom: 2px solid #000 !important; }
+  .hero::before { display: none !important; }
+  .hero h1, .hero p, .hero .eyebrow, .hero__services li,
+  .hero .card-stat dd, .hero .card-stat dt { color: #000 !important; }
+  .hero .eyebrow, .creds, .cred + .cred { border-color: #999 !important; }
+
+  h1, h2, h3, h4, .eyebrow, .cred__label, .cred__text,
+  .acc__label, .acc__detail, .rec h3, .firm__what, .foot h3,
+  .foot__cta-title, .foot__cta-text, .foot__base, .foot__copy,
+  .muted, .small, p, li, dd, dt, .group__lead, .group__items span,
+  .sector p, .rec p, .step p, .firm__col p:last-child { color: #000 !important; }
+
+  .creds__in { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .cred__mark { background: none !important; color: #000 !important; border-color: #666 !important; }
+  .cred + .cred { border-left: 1px solid #999 !important; }
+  .foot__cta { border-top: 2px solid #000 !important; }
+
+  /* Keep cards and list blocks from splitting across pages where possible. */
+  .group, .step, .sector, .acc, .rec, .firm__col, .card-stat,
+  .check, .cred { break-inside: avoid; }
+  section { break-inside: auto; }
 }
 
 /* ---------- Photo slots ----------

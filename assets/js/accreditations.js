@@ -41,16 +41,13 @@
           '<div class="cred__body">' +
           '<p class="cred__label">' + escapeHtml(shortLabel(a.label)) + '</p>' +
           '<p class="cred__text">' + escapeHtml(a.detail || a.label) +
-          (a.number ? ' &middot; Reg. no. ' + escapeHtml(a.number) : "") +
+          (a.number ? ' &middot; Reg. no. ' + escapeHtml(a.number)
+                    : ' &middot; Reg. no. on request') +
           '</p></div></div>';
       }).join("");
       band.innerHTML = cells;
-      /* Set the column count on THIS element. Wrapping the cells in a second
-         .creds__in instead would place a single nested grid into column 1 of
-         the outer 3-column track and stack them vertically. */
-      band.style.gridTemplateColumns = items.length === 3
-        ? "repeat(3, minmax(0, 1fr))"
-        : "repeat(" + items.length + ", minmax(0, 1fr))";
+      /* Column count is handled in CSS with auto-fit, so the mobile
+         single-column rule is not overridden by an inline style. */
     } else {
       band.innerHTML =
         '<div class="cred"><div class="cred__body">' +

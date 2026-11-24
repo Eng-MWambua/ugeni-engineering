@@ -80,37 +80,39 @@
     }
 
     var wa = $("[data-whatsapp]");
-    if (wa && S.social && S.whatsapp) {
-      wa.href = "https://wa.me/" + S.whatsapp.replace(/[^\d]/g, "");
+    if (wa && S.whatsapp) {
+      wa.href = "https://wa.me/" + String(S.whatsapp).replace(/[^\d]/g, "");
       wa.removeAttribute("hidden");
     } else if (wa) { wa.remove(); }
   })();
 
   /* ---------- Social links ----------
-     Rendered as visible placeholders so the block reads as complete. When a
-     real URL exists in site.config.js the anchor is upgraded to a live link:
-     href set, placeholder styling dropped, opened in a new tab. */
+     The block is hidden in the markup and only rendered when at least one URL
+     exists in site.config.js. An empty config removes the block entirely:
+     visitors never see dashed "coming soon" icons. */
   (function social() {
     var cfg = S.social || {};
+    var keys = Object.keys(cfg);
+    var hasAny = keys.some(function (k) { return String(cfg[k] || "").trim(); });
+
+    if (!hasAny) {
+      $$("[data-social-block]").forEach(function (el) { el.remove(); });
+      return;
+    }
+
     $$("[data-social]").forEach(function (a) {
       var key = a.getAttribute("data-social");
-      var url = (cfg[key] || "").trim();
-      a.removeAttribute("hidden");
+      var url = String(cfg[key] || "").trim();
+      if (!url) { a.remove(); return; }
 
-      if (url) {
-        a.href = url;
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-        a.classList.remove("is-placeholder");
-        a.setAttribute("title", "Open " + key.charAt(0).toUpperCase() + key.slice(1));
-        a.removeAttribute("aria-disabled");
-      } else {
-        // Keep it visible but inert: no keyboard stop, no dead navigation.
-        a.setAttribute("aria-disabled", "true");
-        a.setAttribute("tabindex", "-1");
-        a.addEventListener("click", function (e) { e.preventDefault(); });
-      }
+      a.hidden = false;
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.setAttribute("title", "Open " + key.charAt(0).toUpperCase() + key.slice(1));
     });
+
+    $$("[data-social-block]").forEach(function (el) { el.hidden = false; });
   })();
 
   /* ---------- Year ---------- */
@@ -170,32 +172,65 @@
       var data = {};
       new FormData(f).forEach(function (v, k) { data[k] = v; });
 
+      // Honeypot: bots fill every input. Accept silently without sending.
+      if (String(data._honey || "").trim()) {
+        f.reset();
+        setStatus("Thank you — your enquiry has been sent. We reply within one business day.", true);
+        return;
+      }
+
+      var wantsCall = String(data.callback || "").trim() !== "";
+      var successMsg = "Thank you — your enquiry has been sent. We reply within one business day." +
+        (wantsCall ? " You asked for a callback, so we will phone you." : "");
+
       if (endpoint) {
         var btn = $("[type=submit]", f);
         btn.disabled = true;
+        btn.setAttribute("aria-busy", "true");
         btn.textContent = "Sending…";
+
+        var done = function () {
+          btn.disabled = false;
+          btn.removeAttribute("aria-busy");
+          btn.textContent = "Send enquiry";
+        };
+
+        var ctrl = ("AbortController" in window) ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 15000) : null;
+
         fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify(data)
+          body: JSON.stringify(data),
+          signal: ctrl ? ctrl.signal : undefined
         }).then(function (r) {
-          btn.disabled = false;
-          btn.textContent = "Send enquiry";
-          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.json().catch(function () { return {}; }).then(function (j) {
+            if (!r.ok || String(j.success) === "false") throw new Error("HTTP " + r.status);
+          });
+        }).then(function () {
+          if (timer) clearTimeout(timer);
+          done();
           f.reset();
-          setStatus("Thank you — your enquiry has been sent. We reply within one business day.", true);
+          setStatus(successMsg, true);
+          if (status && status.scrollIntoView) {
+            status.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
         }).catch(function () {
-          btn.disabled = false;
-          btn.textContent = "Send enquiry";
-          setStatus("Sending failed. Please email " + (S.contact && S.contact.email) + " directly.", false);
+          if (timer) clearTimeout(timer);
+          done();
+          setStatus("Sending failed. Please email " + (S.contact && S.contact.email) +
+            " or call " + (S.contact && S.contact.phoneDisplay) + " directly.", false);
         });
         return;
       }
 
       // No endpoint configured: hand off to the visitor's mail client.
-      var body = Object.keys(data).map(function (k) {
+      var body = Object.keys(data).filter(function (k) {
+        return k.charAt(0) !== "_" && k !== "callback";
+      }).map(function (k) {
         return k + ": " + data[k];
       }).join("\n");
+      if (wantsCall) body += "\ncallback: Yes — please call me";
       var href = "mailto:" + (S.contact && S.contact.email) +
         "?subject=" + encodeURIComponent("Website enquiry — " + (data.service || "General")) +
         "&body=" + encodeURIComponent(body);
@@ -223,7 +258,33 @@
     var out = $("[data-check-out]");
     var input = $("[data-check-input]", form);
 
-    var fmt = new Intl.NumberFormat("en-KE");
+    var fmt = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
+
+    /* Keep the displayed threshold and review date in sync with site.config.js.
+       The markup carries the same values as a no-JS fallback. */
+    if (cfg.thresholdKwhYear) {
+      $$("[data-check-threshold]").forEach(function (el) {
+        el.textContent = fmt.format(cfg.thresholdKwhYear) + " kWh per year";
+      });
+      $$("[data-glance-threshold]").forEach(function (el) {
+        el.textContent = fmt.format(cfg.thresholdKwhYear) + " kWh per year";
+      });
+    }
+    if (cfg.cycleYears) {
+      $$("[data-glance-cycle]").forEach(function (el) {
+        el.textContent = cfg.cycleYears + " years";
+      });
+    }
+    if (cfg.asAt) {
+      var checked = new Date(cfg.asAt + "T00:00:00");
+      if (!isNaN(checked.getTime())) {
+        var monthYear = checked.toLocaleDateString("en-KE", { month: "long", year: "numeric" });
+        $$("[data-check-asat]").forEach(function (el) {
+          el.textContent = monthYear;
+          el.setAttribute("datetime", cfg.asAt);
+        });
+      }
+    }
 
     function verdictFor(annual) {
       var t = cfg.thresholdKwhYear;
@@ -264,20 +325,25 @@
       e.preventDefault();
       var monthly = parseFloat(input.value);
       if (!isFinite(monthly) || monthly <= 0) {
-        // Clear any previous verdict. Leaving it up would show a result that
-        // no longer matches what is in the field, which is worse than showing
-        // nothing at all.
+        // Show the correction rather than leaving an empty hidden box. Set
+        // aria-invalid so the error is announced with the field.
         if (out) {
-          out.hidden = true;
+          out.hidden = false;
+          out.classList.add("is-warn");
           var h = $("[data-check-head]", out);
           var b = $("[data-check-body]", out);
-          if (h) h.textContent = "Enter your average monthly consumption";
+          if (h) {
+            h.className = "check__verdict";
+            h.textContent = "Enter your average monthly consumption";
+          }
           if (b) b.textContent = "A figure on your electricity bill is enough. " +
             "The result is indicative — confirm the current position with EPRA.";
         }
+        input.setAttribute("aria-invalid", "true");
         input.focus();
         return;
       }
+
       var v = verdictFor(monthly * 12);
       if (!v || !out) return;
 
@@ -286,14 +352,42 @@
       head.textContent = v.head;
       head.className = "check__verdict" + (v.cls ? " " + v.cls : "");
       body.textContent = v.body;
+      out.classList.remove("is-warn");
       out.hidden = false;
+      input.removeAttribute("aria-invalid");
     });
+
+    input.addEventListener("input", function () {
+      input.removeAttribute("aria-invalid");
+    });
+
+    /* Turn the result into the start of an enquiry. The visitor still sees
+       the message before sending it, so nothing is submitted behind their
+       back. */
+    var use = $("[data-check-use]", out);
+    if (use) {
+      use.addEventListener("click", function () {
+        var monthly = parseFloat(input.value);
+        if (!isFinite(monthly) || monthly <= 0) return;
+        var head = $("[data-check-head]", out);
+        var msg = $("#msg");
+        var svc = $("#service");
+        if (msg) {
+          msg.value = "Our average monthly electricity consumption is " +
+            fmt.format(monthly) + " kWh (about " + fmt.format(monthly * 12) +
+            " kWh a year). The site's threshold check says: \"" +
+            (head ? head.textContent : "indicative result only") +
+            "\". Please confirm whether a statutory energy audit applies and what it would involve.";
+        }
+        if (svc) svc.value = "Energy audit (statutory)";
+      });
+    }
   })();
 
   /* ---------- Scroll reveal ----------
-     Adds .is-in as elements enter. .reveal is only ever made visible by
-     this, and the no-js / reduced-motion fallbacks in CSS keep content
-     readable if this never runs. */
+     Content is visible by default. The animation is opt-in: this adds
+     .reveal-on to <html>, which is the only state in which .reveal is
+     hidden. If this script never runs or fails early, nothing is hidden. */
   (function reveal() {
     var els = $$(".reveal, .step");
     if (!els.length) return;
@@ -301,6 +395,11 @@
       els.forEach(function (el) { el.classList.add("is-in"); });
       return;
     }
+    var root = document.documentElement;
+    root.classList.add("reveal-on");
+    window.addEventListener("error", function () {
+      root.classList.remove("reveal-on");
+    }, true);
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (en.isIntersecting) {
@@ -310,6 +409,24 @@
       });
     }, { rootMargin: "0px 0px -12% 0px", threshold: 0.05 });
     els.forEach(function (el) { io.observe(el); });
+  })();
+
+  /* ---------- Print collapsed service groups ----------
+     <details> hides its body when closed, and print stylesheets cannot open
+     it reliably in every engine. Open before printing, restore afterwards. */
+  (function printGroups() {
+    var groups = $$("details.group");
+    if (!groups.length) return;
+    window.addEventListener("beforeprint", function () {
+      groups.forEach(function (d) {
+        if (!d.open) { d.dataset.printClosed = "true"; d.open = true; }
+      });
+    });
+    window.addEventListener("afterprint", function () {
+      groups.forEach(function (d) {
+        if (d.dataset.printClosed) { d.open = false; delete d.dataset.printClosed; }
+      });
+    });
   })();
 
   /* ---------- Copy email to clipboard ---------- */
