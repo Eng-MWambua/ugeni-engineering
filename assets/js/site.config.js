@@ -75,6 +75,18 @@ window.SITE = {
     asAt: "2026-10-03"          // date this was last checked against EPRA
   },
 
+  /* Analytics — Cloudflare Web Analytics (cookieless, no personal data).
+     If the site is hosted on Cloudflare Pages you can instead switch Web
+     Analytics on in the Pages dashboard ("Metrics" -> Enable), which injects
+     the beacon automatically; leave this empty in that case so it is not
+     counted twice. Set a token here only for manual installation (for
+     example on another host): Web Analytics -> Add a site -> copy the token
+     from the JS snippet, which is the value after "token". When empty, no
+     analytics script is loaded at all. */
+  analytics: {
+    cloudflareToken: ""
+  },
+
   /* Floating WhatsApp button.
      Digits only, no "+" and no spaces — wa.me needs the bare international
      number. When this is "" the button is removed from the page entirely

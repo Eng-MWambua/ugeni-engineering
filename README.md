@@ -16,6 +16,8 @@ python3 -m http.server 8000
 
 ```
 index.html                 single page (all sections)
+privacy.html               privacy notice (Data Protection Act, 2019)
+404.html                   not-found page (Cloudflare Pages; root-relative paths)
 blog/index.html            Insights (blog) listing
 blog/<post>.html           one file per post
 blog/_template.html        copy this to start a new post
@@ -23,13 +25,17 @@ blog/build-post.py         scaffolds a post from the template (authoring aid)
 assets/css/main.css        design tokens + styles
 assets/css/blog.css        blog listing + article typography
 assets/js/site.config.js   ← EDIT THIS for contact details, socials,
-                             accreditations + licence numbers, and the
-                             energy-audit threshold figures
-assets/js/main.js          nav, theme, form, compliance check, reveal, social
+                             accreditations + licence numbers, analytics
+                             token, and the energy-audit threshold figures
+assets/js/main.js          nav, theme, form, compliance check, reveal,
+                             social, analytics loader
 assets/js/accreditations.js renders the accreditations section
 assets/img/favicon.svg
+assets/img/apple-touch-icon.png   180x180 iOS home-screen icon
 assets/og/card.html        source for the share image
 assets/og/og-image.png     rendered 1200x630 og:image — see below
+_headers                   Cloudflare Pages security headers (CSP etc.)
+_redirects                 Cloudflare Pages path redirects
 robots.txt / sitemap.xml / feed.xml
 ```
 
@@ -65,9 +71,12 @@ on navy fell to 3.27:1.
 
 ### Adding a page
 
-Copy the full `<link>` for the fonts. Blog pages and `assets/og/card.html`
-each carry their own copy, and they are the ones that silently fall back to
-Georgia when the serif is missing:
+Copy the full `<link>` for the fonts. Blog pages, `privacy.html` and
+`assets/og/card.html` each carry their own copy, and they are the ones that
+silently fall back to Georgia when the serif is missing. Also copy the icon
+links (`favicon.svg` + `apple-touch-icon.png`), the theme-colour meta, and —
+for a page in the blog subfolder — the footer links to `privacy.html` and
+`../#…` anchors:
 
 ```
 https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap
@@ -232,27 +241,114 @@ class="callout">` for asides — markup is in `_template.html`.
 
 ## Deploying
 
-Any static host works — GitHub Pages, Netlify, Cloudflare Pages, Vercel,
-or plain nginx. No build command; publish the repo root.
+Target host is **Cloudflare Pages** (free, no build step). Keep the repo as the
+source of truth; every push to `main` deploys.
 
-For GitHub Pages: Settings → Pages → deploy from branch `main`, root.
+1. Cloudflare dashboard → Workers & Pages → Create → Pages → connect the GitHub
+   repo.
+2. Framework preset: **None**. Build command: **empty**. Build output
+   directory: **`/`** (the repo root).
+3. Custom domain: add the apex (and `www` if you want it) under the Pages
+   project → Custom domains. Cloudflare issues the certificate automatically.
+4. Decide the primary hostname (apex or `www`) and make the other redirect to
+   it with a **Redirect Rule** in the Cloudflare dashboard (`_redirects` cannot
+   match hostnames).
+5. In the Pages project → Metrics → enable **Web Analytics** (see Analytics
+   below).
+
+`_headers` and `_redirects` are read by Cloudflare Pages only; on another host
+they are just ignored files. `404.html` uses root-absolute paths, so it is
+written for the root domain, not for the GitHub Pages subpath.
+
+GitHub Pages (Settings → Pages → deploy from branch `main`, root) still works
+as a fallback while waiting for the domain, but has no custom headers,
+redirects or built-in analytics.
+
+## Analytics
+
+Cloudflare Web Analytics is cookieless and collects no personal data, so no
+cookie banner is needed. Two ways to enable it — use **one**, not both:
+
+- **Cloudflare Pages (preferred):** Pages project → Metrics → Enable. Pages
+  injects the beacon automatically on the next deploy; leave
+  `analytics.cloudflareToken` in `site.config.js` empty.
+- **Manual (any host):** in Cloudflare dashboard → Web Analytics → Add a site,
+  copy the token from the JS snippet, and set `analytics.cloudflareToken` in
+  `site.config.js`. `main.js` loads the beacon only when a token is present;
+  empty means no analytics request at all.
+
+Web Analytics has no per-click custom events, so form/phone/WhatsApp click
+events are not measured by this setup.
+
+## Privacy notice and 404
+
+- `privacy.html` is the Data Protection Act, 2019 notice linked from under the
+  form and from every footer. It has a current/pre-launch provider list
+  (FormSubmit, Google/Gmail, GitHub Pages, Google Fonts) and a "From launch"
+  paragraph for Zoho Mail, Cloudflare and Cloudflare Web Analytics. **Update it
+  at the domain/email cutover** so the active provider list is accurate, and
+  if you change what the form collects or the retention period (currently
+  24 months). Its contact links use `data-email` / `data-phone-display`, so
+  they follow `site.config.js`.
+- `404.html` is served by Cloudflare Pages for any missing URL. It links home
+  and to the main sections with root-absolute paths.
+- `assets/img/apple-touch-icon.png` is a 180x180 PNG (opaque navy plate, gold
+  rule, white U) rendered from the favicon design — regenerate it the same way
+  as `og-image.png` if the mark changes. Every page head also carries
+  `<meta name="theme-color" content="#0b2135">`.
+
+## Domain cutover checklist
+
+The site currently declares the GitHub Pages URL as canonical. **When
+`ugeniengineering.com` is registered AND actually serving**, do all of this in
+one pass — these values are not in one file:
+
+- `index.html` — canonical, `og:url`, `og:image`, JSON-LD `url`, `logo.url`,
+  `image`
+- `privacy.html` — canonical, `og:url`; rewrite the provider list so it
+  reflects the live setup: replace the Google (Gmail) bullet with Zoho Mail,
+  remove the GitHub Pages pre-launch bullet, move Cloudflare hosting and Web
+  Analytics out of the "From launch" paragraph and into the active list, and
+  adjust the conditional traffic/launch wording accordingly
+- `blog/index.html`, `blog/energy-audit-kenya-threshold.html`,
+  `blog/_template.html` — canonical, `og:url` (template keeps `{{SLUG}}`, swap
+  the host only)
+- `sitemap.xml`, `feed.xml`, `robots.txt`
+- this README
+- Then confirm nothing is left: `grep -rn "eng-mwambua.github.io" --exclude-dir=.git .`
+  should return only this checklist/notes.
+
+Email cutover (Zoho Mail, free plan, one domain, up to 5 users):
+
+1. Create the Zoho Mail organisation for `ugeniengineering.com`; create
+   `mark@` and `hello@` (or one mailbox plus an alias) and verify the domain.
+2. In Cloudflare DNS add the MX, SPF TXT, DKIM and DMARC records Zoho shows in
+   its admin console (DMARC can start at `p=none`).
+3. Update `assets/js/site.config.js` (`contact.email`, `contact.formEndpoint`
+   → `https://formsubmit.co/ajax/mark@ugeniengineering.com`), then update the
+   static fallbacks in every page that carries them:
+   - `index.html` — JSON-LD `email` and `contactPoint.email`, the contact
+     form's HTML `action`, the quick-contact `mailto:` link, and the footer
+     `mailto:` text.
+   - `privacy.html` — both `data-email` links, the footer `mailto:` link, and
+     the provider list per the privacy cutover step above.
+   - `404.html` — the footer `mailto:` link and text.
+   - `blog/index.html` and `blog/energy-audit-kenya-threshold.html` — the
+     footer `mailto:` link and text.
+   New posts generated with `blog/build-post.py` inherit the updated header
+   and footer from `index.html`. `data-email` links update from config at
+   runtime, but the static markup is the no-JS fallback and is also what
+   crawlers see.
+4. Click the one-time FormSubmit activation email sent to the new address,
+   then send a test enquiry and confirm it arrives.
 
 ## Notes
 
-- The canonical URL is the GitHub Pages URL,
-  `https://eng-mwambua.github.io/ugeni-engineering/`. It used to point at
-  `https://ugen.engineering/`, but that domain does not resolve (NXDOMAIN, no
-  NS records), and a canonical tag plus sitemap pointing at a dead host asks
-  search engines to consolidate your pages onto a URL that serves nothing.
-  **When the real domain is registered AND actually serving**, change all of
-  these in one pass — they are not all in one file:
-  - `index.html` — canonical, `og:url`, JSON-LD `url`
-  - `blog/index.html`, `blog/*.html`, `blog/_template.html` — canonical, `og:url`
-  - `sitemap.xml`, `feed.xml`, `robots.txt`
 - **Structured data (JSON-LD) in `index.html` is static, NOT wired to
-  `site.config.js`.** An earlier version of this README claimed it updated
-  automatically; it does not. `main.js` touches phone/email text and `tel:`
-  hrefs only. When the phone or email changes you must edit the JSON-LD
-  `telephone` and `email` in `index.html` by hand, or Google keeps serving
-  stale contact data to search results.
+  `site.config.js`.** `main.js` touches phone/email text and `tel:` hrefs only.
+  When the phone, email, domain or logo changes you must edit the JSON-LD
+  `telephone`, `email`, `contactPoint`, `url`, `logo` and `image` in
+  `index.html` by hand, or Google keeps serving stale data to search results.
+  `sameAs` is an empty array on purpose — add real social profile URLs only
+  when those profiles exist.
 - Light/dark theme persists in `localStorage` and respects the OS setting.

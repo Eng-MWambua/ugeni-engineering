@@ -115,6 +115,23 @@
     $$("[data-social-block]").forEach(function (el) { el.hidden = false; });
   })();
 
+  /* ---------- Cloudflare Web Analytics ----------
+     Optional. Loads the privacy-first Cloudflare beacon only when a token is
+     configured in site.config.js. With no token nothing is requested at all.
+     On Cloudflare Pages prefer the dashboard toggle ("Metrics" -> Enable),
+     which injects the beacon automatically — then leave the token empty here
+     so visits are not counted twice. */
+  (function analytics() {
+    var a = S.analytics || {};
+    var token = String(a.cloudflareToken || "").trim();
+    if (!token) return;
+    var s = document.createElement("script");
+    s.defer = true;
+    s.src = "https://static.cloudflareinsights.com/beacon.min.js";
+    s.setAttribute("data-cf-beacon", JSON.stringify({ token: token }));
+    document.head.appendChild(s);
+  })();
+
   /* ---------- Year ---------- */
   $$("[data-year]").forEach(function (e) { e.textContent = new Date().getFullYear(); });
 

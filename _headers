@@ -1,0 +1,31 @@
+# Cloudflare Pages response headers. Parsed by Pages, never served as a file.
+# The site works without this file on GitHub Pages; these headers are one of
+# the reasons to host on Cloudflare Pages. Adjust the CSP if you add a new
+# third-party script, style, font or form endpoint.
+#
+# CSP notes:
+#  - 'unsafe-inline' in script-src is required by the tiny no-JS class script
+#    in every <head> (and harmless for the JSON-LD block).
+#  - 'unsafe-inline' in style-src is required by the inline style attributes
+#    already used across the pages.
+#  - Cloudflare Web Analytics needs static.cloudflareinsights.com (script) and
+#    cloudflareinsights.com (connect) whether loaded by our snippet or by the
+#    Pages dashboard toggle.
+#  - FormSubmit needs formsubmit.co in form-action (no-JS fallback) and in
+#    connect-src (the AJAX submit in main.js).
+
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=31536000
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://formsubmit.co https://cloudflareinsights.com; form-action https://formsubmit.co; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; upgrade-insecure-requests
+
+# Preview deployments (branch and commit aliases) must never compete with the
+# real domain in search results.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex

@@ -37,7 +37,11 @@ def shell() -> tuple[str, str]:
 
 # Anchors that only exist on the homepage. Everything else (#main, #top)
 # must stay local to the post.
-HOME_ONLY_ANCHORS = {"services", "sectors", "approach", "accreditations", "about", "contact"}
+HOME_ONLY_ANCHORS = {
+    "services", "sectors", "approach", "accreditations", "about", "contact",
+    # Service-group ids in the homepage footer column.
+    "energy-audits", "environmental", "design", "automation", "safety",
+}
 
 
 def to_subdir(html: str) -> str:
@@ -49,6 +53,7 @@ def to_subdir(html: str) -> str:
     """
     html = html.replace('href="./"', 'href="../"')
     html = html.replace('href="blog/"', 'href="../blog/"')
+    html = html.replace('href="privacy.html"', 'href="../privacy.html"')
 
     def anchor(m):
         name = m.group(1)

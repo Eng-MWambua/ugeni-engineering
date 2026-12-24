@@ -787,6 +787,18 @@ html.reveal-on .reveal.is-in { opacity: 1; transform: none; }
 }
 .step.is-in::after { transform: scaleX(1); }
 
+/* ---------- 404 ----------
+   Served by Cloudflare Pages for any unknown path. Keeps the masthead and
+   footer so a lost visitor still has the real navigation, and puts the way
+   back to the homepage first. */
+.notfound { padding-block: clamp(var(--sp-8), 8vw, var(--sp-9)); border-top: 3px solid var(--accent-500); }
+.notfound__inner { max-width: 62ch; }
+.notfound .eyebrow { max-width: 26rem; }
+.notfound h1 { margin-bottom: var(--sp-3); }
+.notfound__lede { font-size: clamp(1.0625rem, 1rem + .4vw, 1.1875rem); color: var(--ink-700); margin-bottom: var(--sp-5); }
+.notfound__links { list-style: none; display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); padding: 0; margin: var(--sp-6) 0 0; font-size: var(--fs-sm); font-weight: 600; }
+.notfound__links a { color: var(--brand-600); }
+
 /* ---------- Responsive ---------- */
 /* The full nav plus the desktop CTA needs ~1,150px. Drop the CTA first so
    the menu itself never clips; then tighten link padding; then switch to the
